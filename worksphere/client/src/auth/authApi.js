@@ -38,10 +38,21 @@ const SAFE_ERROR_MESSAGES = {
   INVALID_CREDENTIALS: "The email or password is incorrect. Check your details and try again.",
   INVALID_REQUEST_ORIGIN: "This request could not be verified. Reload the page and try again.",
   LOGIN_RATE_LIMITED: "Too many sign-in attempts. Wait a few minutes and try again.",
-  VALIDATION_ERROR: "Check the submitted details and try again."
+  VALIDATION_ERROR: "Check the submitted details and try again.",
+  ACTIVE_TEAM_ASSIGNMENT_CONFLICT: "Resolve the affected active team assignments before making this change.",
+  ACTIVE_TEAMS_EXIST: "Archive or move active teams before archiving this department.",
+  DEPARTMENT_EXISTS: "A department with this name already exists.",
+  INVALID_DEPARTMENT: "Choose an existing active department.",
+  INVALID_TEAM_ASSIGNMENT: "Choose active users with the required role in this department.",
+  LAST_ACTIVE_ADMIN: "At least one other active administrator must remain.",
+  SELF_DEACTIVATION: "You cannot deactivate your own account.",
+  TEAM_ASSIGNMENT_CONFLICT: "Resolve the user's current team membership before assigning them as manager.",
+  TEAM_EXISTS: "An active team with this name already exists in this department.",
+  TEAM_MEMBER_EXISTS: "This user is already a member of the team.",
+  TRANSACTION_REQUIRED: "This change requires MongoDB transaction support; contact your administrator."
 };
 
-const request = async (path, options = {}) => {
+export const apiRequest = async (path, options = {}) => {
   if (!API_BASE_URL) {
     throw new Error("VITE_API_URL must be configured for production.");
   }
@@ -81,14 +92,14 @@ const request = async (path, options = {}) => {
 
 export const authApi = {
   login: (credentials) =>
-    request("/auth/login", {
+    apiRequest("/auth/login", {
       method: "POST",
       body: JSON.stringify(credentials)
     }),
-  logout: () => request("/auth/logout", { method: "POST" }),
-  me: () => request("/auth/me"),
+  logout: () => apiRequest("/auth/logout", { method: "POST" }),
+  me: () => apiRequest("/auth/me"),
   createUser: (input) =>
-    request("/users", {
+    apiRequest("/users", {
       method: "POST",
       body: JSON.stringify(input)
     })

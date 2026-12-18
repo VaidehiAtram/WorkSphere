@@ -17,5 +17,6 @@ export const createUserSchema = z.object({
     .string()
     .min(12, "Use at least 12 characters")
     .refine(withinBcryptLimit, "Password must not exceed 72 UTF-8 bytes"),
-  role: z.enum(["admin", "manager", "employee"])
+  role: z.enum(["admin", "manager", "employee"]),
+  departmentId: z.string().regex(/^[a-f\d]{24}$/i).optional()
 });

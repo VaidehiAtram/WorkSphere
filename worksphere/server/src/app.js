@@ -4,19 +4,31 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import User from "./models/User.js";
+import Department from "./models/Department.js";
+import Team from "./models/Team.js";
 import { getAuthConfig } from "./config/auth.js";
 import { createAuthService } from "./services/authService.js";
+import createUserService from "./services/userService.js";
 import createAuthRoutes from "./routes/authRoutes.js";
 import createUserRoutes from "./routes/userRoutes.js";
+import createDepartmentRoutes from "./routes/departmentRoutes.js";
+import createTeamRoutes from "./routes/teamRoutes.js";
+import createDepartmentService from "./services/departmentService.js";
+import createTeamService from "./services/teamService.js";
 import errorHandler from "./middleware/errorHandler.js";
 
 export const createApp = ({
   UserModel = User,
+  DepartmentModel = Department,
+  TeamModel = Team,
   config = getAuthConfig(),
   loginLimit = 5
 } = {}) => {
   const app = express();
-  const authService = createAuthService(UserModel, config);
+  const authService = createAuthService(UserModel, config, DepartmentModel);
+  const userService = createUserService({ UserModel, TeamModel, DepartmentModel });
+  const departmentService = createDepartmentService({ DepartmentModel, TeamModel });
+  const teamService = createTeamService({ TeamModel, DepartmentModel, UserModel });
 
   app.use(helmet());
   app.use(cors({
@@ -43,7 +55,12 @@ export const createApp = ({
     config,
     loginLimit
   }));
-  app.use("/api/v1/users", createUserRoutes({ authService, config }));
+  app.use("/api/v1/users", createUserRoutes({ authService, userService, config }));
+  app.use(
+    "/api/v1/departments",
+    createDepartmentRoutes({ authService, departmentService, config })
+  );
+  app.use("/api/v1/teams", createTeamRoutes({ authService, teamService, config }));
 
   app.use((_req, _res, next) => {
     const error = new Error("Route not found");
