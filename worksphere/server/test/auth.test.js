@@ -216,6 +216,38 @@ test("admin-only user creation hashes passwords and blocks other roles", async (
   const managerLogin = await login(managerUser.email, "manager-password-for-tests");
   managerCookie = cookieFrom(managerLogin);
 
+  const invalidDirectoryQuery = await request("/api/v1/users?limit=101", {
+    headers: { cookie: managerCookie }
+  });
+  assert.equal(invalidDirectoryQuery.status, 400);
+
+  const forbiddenProfileUpdate = await request(
+    "/api/v1/users/100000000000000000000001",
+    {
+      method: "PATCH",
+      headers: { cookie: managerCookie },
+      body: JSON.stringify({ role: "admin" })
+    }
+  );
+  assert.equal(forbiddenProfileUpdate.status, 403);
+
+  const forbiddenDepartmentCreate = await request("/api/v1/departments", {
+    method: "POST",
+    headers: { cookie: managerCookie },
+    body: JSON.stringify({ name: "Restricted Department" })
+  });
+  const forbiddenTeamCreate = await request("/api/v1/teams", {
+    method: "POST",
+    headers: { cookie: managerCookie },
+    body: JSON.stringify({
+      name: "Restricted Team",
+      departmentId: "200000000000000000000001",
+      managerId: "100000000000000000000002"
+    })
+  });
+  assert.equal(forbiddenDepartmentCreate.status, 403);
+  assert.equal(forbiddenTeamCreate.status, 403);
+
   const forbidden = await request("/api/v1/users", {
     method: "POST",
     headers: { cookie: managerCookie },

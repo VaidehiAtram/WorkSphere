@@ -27,6 +27,16 @@ const userSchema = new mongoose.Schema(
       enum: ["admin", "manager", "employee"],
       required: true
     },
+    departmentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Department",
+      default: null
+    },
+    organizationVersion: {
+      type: Number,
+      default: 0,
+      select: false
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -49,6 +59,8 @@ const userSchema = new mongoose.Schema(
     }
   }
 );
+
+userSchema.index({ departmentId: 1, role: 1, isActive: 1 });
 
 const User = mongoose.models.User || mongoose.model("User", userSchema);
 

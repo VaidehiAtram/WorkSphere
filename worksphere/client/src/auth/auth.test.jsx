@@ -105,28 +105,40 @@ describe("WorkSphere authentication UI", () => {
   it("restores an existing employee session and routes to the employee dashboard", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        jsonResponse(200, {
+      vi.fn(async (url) => {
+        if (String(url).endsWith("/auth/me")) {
+          return jsonResponse(200, {
+            success: true,
+            data: { user: userByRole("employee") }
+          });
+        }
+        return jsonResponse(200, {
           success: true,
-          data: { user: userByRole("employee") }
-        })
-      )
+          data: { teams: [], pagination: { total: 0 } }
+        });
+      })
     );
     renderApp("/");
 
     expect(await screen.findByRole("heading", { name: /your work, in sync/i })).toBeTruthy();
-    expect(screen.getByText(/team member workspace/i)).toBeTruthy();
+    expect(screen.getByText(/employee workspace/i)).toBeTruthy();
   });
 
   it("redirects an authenticated non-admin away from admin account creation", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        jsonResponse(200, {
+      vi.fn(async (url) => {
+        if (String(url).endsWith("/auth/me")) {
+          return jsonResponse(200, {
+            success: true,
+            data: { user: userByRole("employee") }
+          });
+        }
+        return jsonResponse(200, {
           success: true,
-          data: { user: userByRole("employee") }
-        })
-      )
+          data: { teams: [], pagination: { total: 0 } }
+        });
+      })
     );
     renderApp("/admin/users/new");
 
@@ -137,12 +149,18 @@ describe("WorkSphere authentication UI", () => {
   it("redirects a manager from the admin dashboard to their own dashboard", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        jsonResponse(200, {
+      vi.fn(async (url) => {
+        if (String(url).endsWith("/auth/me")) {
+          return jsonResponse(200, {
+            success: true,
+            data: { user: userByRole("manager") }
+          });
+        }
+        return jsonResponse(200, {
           success: true,
-          data: { user: userByRole("manager") }
-        })
-      )
+          data: { teams: [], pagination: { total: 0 } }
+        });
+      })
     );
     renderApp("/admin/dashboard");
 
@@ -158,6 +176,20 @@ describe("WorkSphere authentication UI", () => {
         });
       }
 
+      if (String(url).includes("/departments")) {
+        return jsonResponse(200, {
+          success: true,
+          data: { departments: [], pagination: { total: 0 } }
+        });
+      }
+
+      if (String(url).includes("/teams")) {
+        return jsonResponse(200, {
+          success: true,
+          data: { teams: [], pagination: { total: 0 } }
+        });
+      }
+
       if (String(url).endsWith("/users") && options.method === "POST") {
         return jsonResponse(201, {
           success: true,
@@ -170,7 +202,7 @@ describe("WorkSphere authentication UI", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderApp("/admin/dashboard");
 
-    fireEvent.click(await screen.findByRole("button", { name: /add teammate/i }));
+    fireEvent.click(await screen.findByRole("link", { name: /add teammate/i }));
     fireEvent.change(screen.getByLabelText(/full name/i), {
       target: { value: "New Teammate" }
     });
@@ -201,6 +233,12 @@ describe("WorkSphere authentication UI", () => {
       }
       if (String(url).endsWith("/auth/logout") && options.method === "POST") {
         return jsonResponse(200, { success: true, data: { message: "Logged out" } });
+      }
+      if (String(url).endsWith("/teams?page=1&limit=6&status=active")) {
+        return jsonResponse(200, {
+          success: true,
+          data: { teams: [], pagination: { total: 0 } }
+        });
       }
       throw new Error(`Unexpected request: ${url} ${options.method}`);
     });
