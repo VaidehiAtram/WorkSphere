@@ -62,5 +62,16 @@ export const organizationApi = {
       ),
     archive: (id) =>
       apiRequest(`/teams/${encodeURIComponent(id)}/archive`, send("PATCH", {}))
+  },
+  projects: {
+    list: (filters) => apiRequest(`/projects${queryString(filters)}`),
+    get: (id) => apiRequest(`/projects/${encodeURIComponent(id)}`),
+    create: (input) => apiRequest("/projects", send("POST", input)),
+    update: (id, input) =>
+      apiRequest(`/projects/${encodeURIComponent(id)}`, send("PATCH", input)),
+    updateStatus: (id, status) =>
+      apiRequest(`/projects/${encodeURIComponent(id)}/status`, send("PATCH", { status })),
+    archive: (id) =>
+      apiRequest(`/projects/${encodeURIComponent(id)}/archive`, send("PATCH", {}))
   }
 };

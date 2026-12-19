@@ -73,7 +73,11 @@ class FakeQuery {
   }
 }
 
-const createUserServiceFixture = ({ includeTransaction = true, singleAdmin = false } = {}) => {
+const createUserServiceFixture = ({
+  includeTransaction = true,
+  singleAdmin = false,
+  includeActiveProject = false
+} = {}) => {
   const users = [
     { _id: ids.admin, name: "Admin One", email: "admin@example.test", role: "admin", isActive: true },
     { _id: ids.manager, name: "Team Manager", email: "manager@example.test", role: "manager", isActive: true, departmentId: ids.department },
@@ -94,6 +98,16 @@ const createUserServiceFixture = ({ includeTransaction = true, singleAdmin = fal
     { _id: ids.department, name: "Engineering", isActive: true },
     { _id: ids.otherDepartment, name: "Sales", isActive: true }
   ];
+  const projects = includeActiveProject
+    ? [{
+        _id: "600000000000000000000001",
+        name: "Platform launch",
+        departmentId: ids.department,
+        teamId: ids.team,
+        managerId: ids.manager,
+        isActive: true
+      }]
+    : [];
   const sessionDb = includeTransaction
     ? { startSession: async () => ({
         withTransaction: async (operation) => operation(),
@@ -190,6 +204,11 @@ const createUserServiceFixture = ({ includeTransaction = true, singleAdmin = fal
       });
     }
   };
+  const ProjectModel = {
+    find(filter) {
+      return new FakeQuery(projects.filter((project) => matches(project, filter)));
+    }
+  };
   return {
     users,
     teams,
@@ -197,7 +216,8 @@ const createUserServiceFixture = ({ includeTransaction = true, singleAdmin = fal
     UserModel,
     TeamModel,
     DepartmentModel,
-    service: createUserService({ UserModel, TeamModel, DepartmentModel })
+    ProjectModel,
+    service: createUserService({ UserModel, TeamModel, DepartmentModel, ProjectModel })
   };
 };
 
@@ -375,6 +395,42 @@ test("department archiving rejects active teams and succeeds after they are arch
   fixture.teams[0].isActive = false;
   const archived = await service.archive(ids.department);
   assert.equal(archived.isActive, false);
+});
+
+test("active project references block manager, team, and department invalidation", async () => {
+  const userFixture = createUserServiceFixture({ includeActiveProject: true });
+  userFixture.teams[0].isActive = false;
+  await assert.rejects(
+    userFixture.service.setStatus({ _id: ids.admin, role: "admin" }, ids.manager, false),
+    (error) => error.status === 409 && /project manager assignment/.test(error.message)
+  );
+
+  const departmentFixture = createUserServiceFixture({ includeActiveProject: true });
+  const departmentService = createDepartmentService({
+    DepartmentModel: departmentFixture.DepartmentModel,
+    TeamModel: departmentFixture.TeamModel,
+    ProjectModel: departmentFixture.ProjectModel
+  });
+  await assert.rejects(
+    departmentService.archive(ids.department),
+    (error) => error.status === 409 && error.code === "ACTIVE_PROJECTS_EXIST"
+  );
+
+  const teamFixture = createUserServiceFixture({ includeActiveProject: true });
+  const teamService = createTeamService({
+    TeamModel: teamFixture.TeamModel,
+    DepartmentModel: teamFixture.DepartmentModel,
+    UserModel: teamFixture.UserModel,
+    ProjectModel: teamFixture.ProjectModel
+  });
+  await assert.rejects(
+    teamService.archive(ids.team),
+    (error) => error.status === 409 && error.code === "ACTIVE_PROJECTS_EXIST"
+  );
+  await assert.rejects(
+    teamService.update(ids.team, { departmentId: ids.otherDepartment }),
+    (error) => error.status === 409 && error.code === "ACTIVE_PROJECTS_EXIST"
+  );
 });
 
 test("team department changes reject manager/member conflicts until assignments are corrected", async () => {

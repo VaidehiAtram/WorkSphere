@@ -35,7 +35,7 @@ const toSafeTeam = (team, department, users) => {
   };
 };
 
-const createTeamService = ({ TeamModel, DepartmentModel, UserModel }) => {
+const createTeamService = ({ TeamModel, DepartmentModel, UserModel, ProjectModel }) => {
   const teamById = (id, session) => {
     let query = TeamModel.findById(id);
     if (session) query = query.session(session);
@@ -217,6 +217,23 @@ const createTeamService = ({ TeamModel, DepartmentModel, UserModel }) => {
           updated = await withTransaction(TeamModel, async (session) => {
             const team = await requireActiveTeam(id, session);
             if (idString(team.departmentId) !== String(changes.departmentId)) {
+              if (ProjectModel) {
+                const activeProjects = await ProjectModel.find({
+                  teamId: id,
+                  isActive: true
+                })
+                  .select("name")
+                  .session(session)
+                  .lean();
+                if (activeProjects.length) {
+                  throw new AppError(
+                    409,
+                    "Resolve active project assignments before changing the team department",
+                    "ACTIVE_PROJECTS_EXIST",
+                    { projects: activeProjects.map((project) => project.name) }
+                  );
+                }
+              }
               const targetDepartment = await requireActiveDepartment(changes.departmentId, session);
               const existingIds = [
                 ...(team.managerId ? [idString(team.managerId)] : []),
@@ -319,6 +336,23 @@ const createTeamService = ({ TeamModel, DepartmentModel, UserModel }) => {
     async archive(id) {
       const updated = await withTransaction(TeamModel, async (session) => {
         const team = await requireActiveTeam(id, session);
+        if (ProjectModel) {
+          const activeProjects = await ProjectModel.find({
+            teamId: id,
+            isActive: true
+          })
+            .select("name")
+            .session(session)
+            .lean();
+          if (activeProjects.length) {
+            throw new AppError(
+              409,
+              "Archive or move active projects before archiving this team",
+              "ACTIVE_PROJECTS_EXIST",
+              { projects: activeProjects.map((project) => project.name) }
+            );
+          }
+        }
         await touchDepartment(team.departmentId, session, false);
         await touchUsers([team.managerId, ...(team.memberIds ?? [])], session, false);
         team.isActive = false;
