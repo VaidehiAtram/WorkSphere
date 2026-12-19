@@ -52,9 +52,10 @@ class FixtureQuery {
     this.value = value;
     this.offset = 0;
     this.maximum = Infinity;
+    this.transactionSession = null;
   }
   select() { return this; }
-  session() { return this; }
+  session(value) { this.transactionSession = value; return this; }
   lean() { return this; }
   sort() { return this; }
   skip(value) { this.offset = value; return this; }
@@ -63,10 +64,19 @@ class FixtureQuery {
     return Promise.resolve([...new Set((this.value ?? []).map((item) => String(item[field])))]);
   }
   then(resolve, reject) {
+    const session = this.transactionSession;
+    if (session && ++session.activeQueries > 1) {
+      session.activeQueries -= 1;
+      return Promise.reject(new Error("Concurrent operation on a transaction session")).then(resolve, reject);
+    }
     const value = Array.isArray(this.value)
       ? this.value.slice(this.offset, this.offset + this.maximum)
       : this.value;
-    return Promise.resolve(value).then(resolve, reject);
+    return new Promise((complete) => setImmediate(() => complete(value)))
+      .then(resolve, reject)
+      .finally(() => {
+        if (session) session.activeQueries -= 1;
+      });
   }
 }
 
@@ -96,7 +106,7 @@ const projectFixture = ({ includeTask = false } = {}) => {
     : [];
   const sessionDb = {
     startSession: async () => ({
-      withTransaction: async (operation) => operation({}),
+      withTransaction: async (operation) => operation({ activeQueries: 0 }),
       endSession: async () => {}
     })
   };
@@ -226,6 +236,23 @@ test("Project validators enforce date-only values and date ordering", () => {
   ), false);
   assert.equal(projectUpdateStatusSchema.safeParse({ status: "completed" }).success, true);
   assert.equal(updateProjectSchema.safeParse({ managerId: "not-an-id" }).success, false);
+});
+
+test("Project creation serializes reference reads within its transaction session", async () => {
+  const fixture = projectFixture();
+  const created = await fixture.service.create(
+    { _id: ids.admin, role: "admin" },
+    {
+      name: "Transaction-safe project",
+      departmentId: ids.department,
+      teamId: ids.team,
+      managerId: ids.manager
+    },
+    ids.admin
+  );
+
+  assert.equal(created.name, "Transaction-safe project");
+  assert.equal(fixture.projects.length, 1);
 });
 
 test("Project service validates references, scopes access and soft-archives", async () => {

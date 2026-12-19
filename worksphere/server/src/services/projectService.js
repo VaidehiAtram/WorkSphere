@@ -54,11 +54,20 @@ const createProjectService = ({
       teams = teams.session(session);
       users = users.session(session);
     }
-    const [department, team, people] = await Promise.all([
-      departments.lean(),
-      teams.lean(),
-      users.lean()
-    ]);
+    let department;
+    let team;
+    let people;
+    if (session) {
+      department = await departments.lean();
+      team = await teams.lean();
+      people = await users.lean();
+    } else {
+      [department, team, people] = await Promise.all([
+        departments.lean(),
+        teams.lean(),
+        users.lean()
+      ]);
+    }
     const byId = new Map(people.map((person) => [idString(person._id), person]));
     const result = toSafeProject(
       project,
@@ -149,11 +158,9 @@ const createProjectService = ({
   };
 
   const validateReferences = async (departmentId, teamId, managerId, session) => {
-    const [department, team, manager] = await Promise.all([
-      DepartmentModel.findById(departmentId).session(session).select("isActive"),
-      TeamModel.findById(teamId).session(session).select("departmentId isActive"),
-      UserModel.findById(managerId).session(session).select("role isActive departmentId")
-    ]);
+    const department = await DepartmentModel.findById(departmentId).session(session).select("isActive");
+    const team = await TeamModel.findById(teamId).session(session).select("departmentId isActive");
+    const manager = await UserModel.findById(managerId).session(session).select("role isActive departmentId");
     if (!department?.isActive) {
       throw new AppError(400, "Department must exist and be active", "INVALID_DEPARTMENT");
     }
