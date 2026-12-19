@@ -7,6 +7,7 @@ import User from "./models/User.js";
 import Department from "./models/Department.js";
 import Team from "./models/Team.js";
 import Project from "./models/Project.js";
+import Task from "./models/Task.js";
 import { getAuthConfig } from "./config/auth.js";
 import { createAuthService } from "./services/authService.js";
 import createUserService from "./services/userService.js";
@@ -15,9 +16,11 @@ import createUserRoutes from "./routes/userRoutes.js";
 import createDepartmentRoutes from "./routes/departmentRoutes.js";
 import createTeamRoutes from "./routes/teamRoutes.js";
 import createProjectRoutes from "./routes/projectRoutes.js";
+import createTaskRoutes from "./routes/taskRoutes.js";
 import createDepartmentService from "./services/departmentService.js";
 import createTeamService from "./services/teamService.js";
 import createProjectService from "./services/projectService.js";
+import createTaskService from "./services/taskService.js";
 import errorHandler from "./middleware/errorHandler.js";
 
 export const createApp = ({
@@ -25,15 +28,17 @@ export const createApp = ({
   DepartmentModel = Department,
   TeamModel = Team,
   ProjectModel = Project,
+  TaskModel = Task,
   config = getAuthConfig(),
   loginLimit = 5
 } = {}) => {
   const app = express();
   const authService = createAuthService(UserModel, config, DepartmentModel);
-  const userService = createUserService({ UserModel, TeamModel, DepartmentModel, ProjectModel });
+  const userService = createUserService({ UserModel, TeamModel, DepartmentModel, ProjectModel, TaskModel });
   const departmentService = createDepartmentService({ DepartmentModel, TeamModel, ProjectModel });
-  const teamService = createTeamService({ TeamModel, DepartmentModel, UserModel, ProjectModel });
-  const projectService = createProjectService({ ProjectModel, DepartmentModel, TeamModel, UserModel });
+  const teamService = createTeamService({ TeamModel, DepartmentModel, UserModel, ProjectModel, TaskModel });
+  const projectService = createProjectService({ ProjectModel, DepartmentModel, TeamModel, UserModel, TaskModel });
+  const taskService = createTaskService({ TaskModel, ProjectModel, TeamModel, UserModel });
 
   app.use(helmet());
   app.use(cors({
@@ -67,6 +72,7 @@ export const createApp = ({
   );
   app.use("/api/v1/teams", createTeamRoutes({ authService, teamService, config }));
   app.use("/api/v1/projects", createProjectRoutes({ authService, projectService, config }));
+  app.use("/api/v1/tasks", createTaskRoutes({ authService, taskService, config }));
 
   app.use((_req, _res, next) => {
     const error = new Error("Route not found");

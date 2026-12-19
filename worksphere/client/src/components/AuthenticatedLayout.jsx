@@ -20,6 +20,8 @@ const AuthenticatedLayout = () => {
     { to: "/departments", label: "Departments", icon: "▤" },
     { to: "/teams", label: "Teams", icon: "◉" },
     { to: "/projects", label: "Projects", icon: "▣" },
+    { to: "/tasks", label: "Task board", icon: "☷" },
+    ...(user.role === "employee" ? [{ to: "/tasks/my", label: "My tasks", icon: "✓" }] : []),
     { to: "/profile", label: "My profile", icon: "○" }
   ];
 

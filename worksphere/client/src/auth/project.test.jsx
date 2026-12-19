@@ -53,7 +53,8 @@ const project = {
   priority: "medium",
   startDate: "2026-03-01T00:00:00.000Z",
   dueDate: "2026-04-01T00:00:00.000Z",
-  isActive: true
+  isActive: true,
+  taskSummary: { count: 4, completed: 1, completionPercent: 25 }
 };
 const ok = (data, status = 200) => ({
   status,
@@ -212,7 +213,9 @@ describe("project management UI", () => {
     renderApp(`/projects/${project.id}`);
 
     expect(await screen.findByRole("heading", { name: project.name })).toBeTruthy();
-    expect(screen.getByText(/task assignments and progress will appear here/i)).toBeTruthy();
+    expect(screen.getByText("4")).toBeTruthy();
+    expect(screen.getByText("1")).toBeTruthy();
+    expect(screen.getByText("25%")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /save changes|update status|archive project/i })).toBeNull();
     expect(fetchMock.mock.calls.some(([, options]) => ["POST", "PATCH"].includes(options?.method))).toBe(false);
   });

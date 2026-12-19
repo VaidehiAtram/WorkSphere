@@ -73,5 +73,22 @@ export const organizationApi = {
       apiRequest(`/projects/${encodeURIComponent(id)}/status`, send("PATCH", { status })),
     archive: (id) =>
       apiRequest(`/projects/${encodeURIComponent(id)}/archive`, send("PATCH", {}))
+  },
+  tasks: {
+    list: (filters) => apiRequest(`/tasks${queryString(filters)}`),
+    listMine: (filters) => apiRequest(`/tasks/my${queryString(filters)}`),
+    get: (id) => apiRequest(`/tasks/${encodeURIComponent(id)}`),
+    create: (input) => apiRequest("/tasks", send("POST", input)),
+    update: (id, input) =>
+      apiRequest(`/tasks/${encodeURIComponent(id)}`, send("PATCH", input)),
+    assign: (id, assigneeId) =>
+      apiRequest(`/tasks/${encodeURIComponent(id)}/assignment`, send("PATCH", { assigneeId })),
+    updateStatus: (id, status, blockedReason) =>
+      apiRequest(`/tasks/${encodeURIComponent(id)}/status`, send("PATCH", {
+        status,
+        ...(blockedReason ? { blockedReason } : {})
+      })),
+    archive: (id) =>
+      apiRequest(`/tasks/${encodeURIComponent(id)}/archive`, send("PATCH", {}))
   }
 };

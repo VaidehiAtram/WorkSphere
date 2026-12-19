@@ -37,6 +37,12 @@ const matches = (document, filter) => Object.entries(filter).every(([key, expect
         : String(actual) === String(value)
     );
   }
+  if (expected && typeof expected === "object" && "$nin" in expected) {
+    return !expected.$nin.includes(actual);
+  }
+  if (expected && typeof expected === "object" && "$ne" in expected) {
+    return String(actual) !== String(expected.$ne);
+  }
   if (Array.isArray(actual)) return actual.some((value) => String(value) === String(expected));
   return String(actual) === String(expected);
 });
@@ -46,9 +52,10 @@ class FixtureQuery {
     this.value = value;
     this.offset = 0;
     this.maximum = Infinity;
+    this.transactionSession = null;
   }
   select() { return this; }
-  session() { return this; }
+  session(value) { this.transactionSession = value; return this; }
   lean() { return this; }
   sort() { return this; }
   skip(value) { this.offset = value; return this; }
@@ -57,14 +64,23 @@ class FixtureQuery {
     return Promise.resolve([...new Set((this.value ?? []).map((item) => String(item[field])))]);
   }
   then(resolve, reject) {
+    const session = this.transactionSession;
+    if (session && ++session.activeQueries > 1) {
+      session.activeQueries -= 1;
+      return Promise.reject(new Error("Concurrent operation on a transaction session")).then(resolve, reject);
+    }
     const value = Array.isArray(this.value)
       ? this.value.slice(this.offset, this.offset + this.maximum)
       : this.value;
-    return Promise.resolve(value).then(resolve, reject);
+    return new Promise((complete) => setImmediate(() => complete(value)))
+      .then(resolve, reject)
+      .finally(() => {
+        if (session) session.activeQueries -= 1;
+      });
   }
 }
 
-const projectFixture = () => {
+const projectFixture = ({ includeTask = false } = {}) => {
   const departments = [
     { _id: ids.department, name: "Engineering", isActive: true, organizationVersion: 0 },
     { _id: ids.otherDepartment, name: "Research", isActive: true, organizationVersion: 0 }
@@ -80,9 +96,17 @@ const projectFixture = () => {
     { _id: ids.employee, name: "Employee", email: "employee@example.test", role: "employee", departmentId: ids.department, isActive: true }
   ];
   const projects = [];
+  const tasks = includeTask
+    ? [{
+        _id: "700000000000000000000001",
+        projectId: ids.project,
+        status: "in_progress",
+        isActive: true
+      }]
+    : [];
   const sessionDb = {
     startSession: async () => ({
-      withTransaction: async (operation) => operation({}),
+      withTransaction: async (operation) => operation({ activeQueries: 0 }),
       endSession: async () => {}
     })
   };
@@ -103,6 +127,9 @@ const projectFixture = () => {
     }
   });
   const ProjectModel = makeModel(projects);
+  const TaskModel = {
+    countDocuments: (filter) => new FixtureQuery(tasks.filter((task) => matches(task, filter)).length)
+  };
   ProjectModel.create = async (documents) => {
     const project = {
       _id: ids.project,
@@ -124,7 +151,8 @@ const projectFixture = () => {
       ProjectModel,
       DepartmentModel: makeModel(departments),
       TeamModel: makeModel(teams),
-      UserModel: makeModel(users)
+      UserModel: makeModel(users),
+      TaskModel
     })
   };
 };
@@ -210,6 +238,23 @@ test("Project validators enforce date-only values and date ordering", () => {
   assert.equal(updateProjectSchema.safeParse({ managerId: "not-an-id" }).success, false);
 });
 
+test("Project creation serializes reference reads within its transaction session", async () => {
+  const fixture = projectFixture();
+  const created = await fixture.service.create(
+    { _id: ids.admin, role: "admin" },
+    {
+      name: "Transaction-safe project",
+      departmentId: ids.department,
+      teamId: ids.team,
+      managerId: ids.manager
+    },
+    ids.admin
+  );
+
+  assert.equal(created.name, "Transaction-safe project");
+  assert.equal(fixture.projects.length, 1);
+});
+
 test("Project service validates references, scopes access and soft-archives", async () => {
   const fixture = projectFixture();
   const createInput = {
@@ -288,4 +333,18 @@ test("Project service validates references, scopes access and soft-archives", as
   await fixture.service.archive(created.id);
   assert.equal(fixture.projects[0].isActive, false);
   assert.equal((await fixture.service.list(manager, { page: 1, limit: 25 })).projects.length, 0);
+});
+
+test("Project task summary is derived and active tasks block project archival", async () => {
+  const fixture = projectFixture({ includeTask: true });
+  const created = await fixture.service.create(
+    { _id: ids.admin, role: "admin" },
+    { name: "Platform launch", departmentId: ids.department, teamId: ids.team, managerId: ids.manager },
+    ids.admin
+  );
+  assert.deepEqual(created.taskSummary, { count: 1, completed: 0, completionPercent: 0 });
+  await assert.rejects(
+    fixture.service.archive(created.id),
+    (error) => error.code === "ACTIVE_TASKS_EXIST"
+  );
 });
