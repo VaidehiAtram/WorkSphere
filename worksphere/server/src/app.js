@@ -17,10 +17,12 @@ import createDepartmentRoutes from "./routes/departmentRoutes.js";
 import createTeamRoutes from "./routes/teamRoutes.js";
 import createProjectRoutes from "./routes/projectRoutes.js";
 import createTaskRoutes from "./routes/taskRoutes.js";
+import createDashboardRoutes from "./routes/dashboardRoutes.js";
 import createDepartmentService from "./services/departmentService.js";
 import createTeamService from "./services/teamService.js";
 import createProjectService from "./services/projectService.js";
 import createTaskService from "./services/taskService.js";
+import createDashboardService from "./services/dashboardService.js";
 import errorHandler from "./middleware/errorHandler.js";
 
 export const createApp = ({
@@ -39,6 +41,13 @@ export const createApp = ({
   const teamService = createTeamService({ TeamModel, DepartmentModel, UserModel, ProjectModel, TaskModel });
   const projectService = createProjectService({ ProjectModel, DepartmentModel, TeamModel, UserModel, TaskModel });
   const taskService = createTaskService({ TaskModel, ProjectModel, TeamModel, UserModel });
+  const dashboardService = createDashboardService({
+    UserModel,
+    DepartmentModel,
+    TeamModel,
+    ProjectModel,
+    TaskModel
+  });
 
   app.use(helmet());
   app.use(cors({
@@ -73,6 +82,7 @@ export const createApp = ({
   app.use("/api/v1/teams", createTeamRoutes({ authService, teamService, config }));
   app.use("/api/v1/projects", createProjectRoutes({ authService, projectService, config }));
   app.use("/api/v1/tasks", createTaskRoutes({ authService, taskService, config }));
+  app.use("/api/v1/dashboard", createDashboardRoutes({ authService, dashboardService, config }));
 
   app.use((_req, _res, next) => {
     const error = new Error("Route not found");

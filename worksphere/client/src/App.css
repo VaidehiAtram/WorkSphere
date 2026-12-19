@@ -590,6 +590,219 @@
   line-height: 1.7;
 }
 
+.dashboard-quick-links {
+  display: flex;
+  gap: 9px;
+}
+
+.dashboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.dashboard-metric {
+  display: grid;
+  min-height: 112px;
+  align-content: space-between;
+  padding: 17px;
+  border: 1px solid #e6eaf1;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgba(22, 38, 71, .025);
+}
+
+.dashboard-metric > span,
+.dashboard-metric small {
+  color: #78849a;
+  font-size: 10px;
+}
+
+.dashboard-metric strong {
+  color: #1b2942;
+  font-family: Manrope, sans-serif;
+  font-size: 27px;
+  letter-spacing: -.8px;
+}
+
+.dashboard-panels-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.dashboard-panel {
+  min-width: 0;
+  padding: 20px;
+}
+
+.dashboard-status-list,
+.dashboard-project-list,
+.dashboard-task-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-status-row > div:first-child,
+.dashboard-project-heading,
+.dashboard-workload > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #66738a;
+  font-size: 11px;
+}
+
+.dashboard-status-row strong,
+.dashboard-project-heading > span {
+  color: #283650;
+  font-size: 11px;
+}
+
+.dashboard-progress-track {
+  height: 7px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #edf0f6;
+}
+
+.dashboard-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #5578da, #8ca5f2);
+}
+
+.status-fill-in-progress { background: #597ddd; }
+.status-fill-in-review { background: #b07adb; }
+.status-fill-blocked { background: #e2a04b; }
+.status-fill-done { background: #46a982; }
+.status-fill-cancelled { background: #9aa3b2; }
+
+.dashboard-project-breakdown,
+.dashboard-workload {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 17px;
+  border-top: 1px solid #edf0f4;
+}
+
+.dashboard-project-breakdown h3,
+.dashboard-workload h3 {
+  margin: 0;
+  color: #34425b;
+  font-size: 12px;
+}
+
+.dashboard-project-breakdown > span,
+.dashboard-workload > div {
+  color: #748097;
+  font-size: 10px;
+  text-transform: capitalize;
+}
+
+.dashboard-project-breakdown strong,
+.dashboard-workload strong {
+  color: #35435d;
+}
+
+.dashboard-project-list li {
+  padding-bottom: 13px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.dashboard-project-heading a,
+.dashboard-task-title {
+  color: #30466e;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dashboard-project-list small {
+  display: block;
+  margin-top: 7px;
+  color: #8a94a5;
+  font-size: 9px;
+}
+
+.dashboard-task-list li {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(65px, .7fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.dashboard-task-project,
+.dashboard-task-list time {
+  overflow: hidden;
+  color: #8993a4;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-task-list time {
+  grid-column: 2 / -1;
+  grid-row: 2;
+}
+
+.dashboard-task-list .status-pill {
+  justify-self: end;
+}
+
+.dashboard-panel .empty-state {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fafbfc;
+}
+
+@media (max-width: 760px) {
+  .dashboard-panels-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-welcome-line {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-quick-links {
+    width: 100%;
+  }
+
+  .dashboard-quick-links > a {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .dashboard-task-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dashboard-task-project {
+    grid-column: 1;
+  }
+
+  .dashboard-task-list time {
+    grid-column: 1;
+    grid-row: 3;
+  }
+}
+
 .today-chip {
   display: inline-flex;
   align-items: center;
