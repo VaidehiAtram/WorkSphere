@@ -5,6 +5,7 @@ import { validateEffectiveProjectDates } from "../validators/projectValidators.j
 const idString = (value) => (value == null ? null : String(value._id ?? value));
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const safeUserFields = "name email role isActive departmentId";
+const openTasks = { isActive: true, status: { $nin: ["done", "cancelled"] } };
 
 const toSafeProject = (project, department, team, manager, creator) => ({
   id: idString(project._id ?? project.id),
@@ -33,7 +34,8 @@ const createProjectService = ({
   ProjectModel,
   DepartmentModel,
   TeamModel,
-  UserModel
+  UserModel,
+  TaskModel
 }) => {
   const projectById = async (id, session) => {
     let query = ProjectModel.findById(id);
@@ -58,13 +60,38 @@ const createProjectService = ({
       users.lean()
     ]);
     const byId = new Map(people.map((person) => [idString(person._id), person]));
-    return toSafeProject(
+    const result = toSafeProject(
       project,
       department,
       team,
       byId.get(idString(project.managerId)),
       byId.get(idString(project.createdBy))
     );
+    if (TaskModel) {
+      const base = {
+        projectId: project._id ?? project.id,
+        isActive: true,
+        status: { $ne: "cancelled" }
+      };
+      const [count, completed] = await Promise.all([
+        TaskModel.countDocuments(base),
+        TaskModel.countDocuments({ ...base, status: "done" })
+      ]);
+      result.taskSummary = {
+        count,
+        completed,
+        completionPercent: count ? Math.round((completed / count) * 1000) / 10 : 0
+      };
+    }
+    return result;
+  };
+  const rejectOpenTasks = async (projectId, session) => {
+    if (!TaskModel) return;
+    const query = TaskModel.countDocuments({ projectId, ...openTasks });
+    const count = await query.session(session);
+    if (count) {
+      throw new AppError(409, "Complete or cancel outstanding tasks before changing the project", "ACTIVE_TASKS_EXIST");
+    }
   };
 
   const ensureReadable = async (requester, project) => {
@@ -267,6 +294,7 @@ const createProjectService = ({
             managerId: changes.managerId ?? idString(project.managerId)
           };
           if (isAdmin && (changes.departmentId || changes.teamId || changes.managerId)) {
+            if (changes.departmentId || changes.teamId) await rejectOpenTasks(project._id, session);
             await validateReferences(next.departmentId, next.teamId, next.managerId, session);
             await touchReferences([
               {
@@ -301,6 +329,7 @@ const createProjectService = ({
       const updated = await withTransaction(ProjectModel, async (session) => {
         const project = await getAdminProject(id, session);
         if (!project.isActive) return project;
+        await rejectOpenTasks(project._id, session);
         await touchReferences([{
           departmentId: project.departmentId,
           teamId: project.teamId,

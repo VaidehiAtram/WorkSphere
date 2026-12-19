@@ -35,7 +35,7 @@ const toSafeTeam = (team, department, users) => {
   };
 };
 
-const createTeamService = ({ TeamModel, DepartmentModel, UserModel, ProjectModel }) => {
+const createTeamService = ({ TeamModel, DepartmentModel, UserModel, ProjectModel, TaskModel }) => {
   const teamById = (id, session) => {
     let query = TeamModel.findById(id);
     if (session) query = query.session(session);
@@ -323,6 +323,24 @@ const createTeamService = ({ TeamModel, DepartmentModel, UserModel, ProjectModel
         );
         if (!existing) {
           throw new AppError(404, "Team member not found", "TEAM_MEMBER_NOT_FOUND");
+        }
+        if (TaskModel && ProjectModel) {
+          const projectIds = await ProjectModel.find({ teamId: id, isActive: true })
+            .session(session)
+            .distinct("_id");
+          const outstanding = await TaskModel.countDocuments({
+            projectId: { $in: projectIds },
+            assigneeId: userId,
+            isActive: true,
+            status: { $nin: ["done", "cancelled"] }
+          }).session(session);
+          if (outstanding) {
+            throw new AppError(
+              409,
+              "Resolve this employee's outstanding team tasks before removing them",
+              "ACTIVE_TASK_ASSIGNMENTS_EXIST"
+            );
+          }
         }
         await touchUsers([userId], session, false);
         team.memberIds = team.memberIds.filter(

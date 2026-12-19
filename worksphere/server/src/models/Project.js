@@ -26,6 +26,7 @@ const projectSchema = new mongoose.Schema(
     },
     startDate: { type: Date, default: null },
     dueDate: { type: Date, default: null },
+    taskVersion: { type: Number, default: 0, select: false },
     isActive: { type: Boolean, default: true, required: true }
   },
   { timestamps: true }

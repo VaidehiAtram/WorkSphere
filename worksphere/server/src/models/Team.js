@@ -49,6 +49,11 @@ const teamSchema = new mongoose.Schema(
       default: 0,
       select: false
     },
+    taskVersion: {
+      type: Number,
+      default: 0,
+      select: false
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

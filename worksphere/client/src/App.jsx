@@ -12,6 +12,8 @@ import ProjectDetailPage from "./pages/ProjectDetailPage.jsx";
 import ProjectDirectoryPage from "./pages/ProjectDirectoryPage.jsx";
 import TeamDetailPage from "./pages/TeamDetailPage.jsx";
 import TeamDirectoryPage from "./pages/TeamDirectoryPage.jsx";
+import TaskDirectoryPage from "./pages/TaskDirectoryPage.jsx";
+import TaskDetailPage from "./pages/TaskDetailPage.jsx";
 import UserDetailPage from "./pages/UserDetailPage.jsx";
 import UserDirectoryPage from "./pages/UserDirectoryPage.jsx";
 import "./App.css";
@@ -45,6 +47,11 @@ const App = () => (
         <Route path="/teams/:id" element={<TeamDetailPage />} />
         <Route path="/projects" element={<ProjectDirectoryPage />} />
         <Route path="/projects/:id" element={<ProjectDetailPage />} />
+        <Route path="/tasks" element={<TaskDirectoryPage />} />
+        <Route element={<ProtectedRoute allowedRoles={["employee"]} />}>
+          <Route path="/tasks/my" element={<TaskDirectoryPage mine />} />
+        </Route>
+        <Route path="/tasks/:id" element={<TaskDetailPage />} />
         <Route path="/profile" element={<MyProfilePage />} />
       </Route>
     </Route>

@@ -46,6 +46,7 @@ const matches = (document, filter) =>
             : String(actual) === String(value)
         );
       }
+      if ("$nin" in expected) return !expected.$nin.includes(actual);
       if ("$ne" in expected) return String(actual) !== String(expected.$ne);
     }
     return String(actual) === String(expected);
@@ -64,6 +65,9 @@ class FakeQuery {
   limit(value) { this.maximum = value; return this; }
   lean() { return this; }
   session() { return this; }
+  distinct(field) {
+    return Promise.resolve([...new Set((this.value ?? []).map((item) => item[field]))]);
+  }
 
   then(resolve, reject) {
     const value = Array.isArray(this.value)
@@ -76,7 +80,8 @@ class FakeQuery {
 const createUserServiceFixture = ({
   includeTransaction = true,
   singleAdmin = false,
-  includeActiveProject = false
+  includeActiveProject = false,
+  includeActiveTask = false
 } = {}) => {
   const users = [
     { _id: ids.admin, name: "Admin One", email: "admin@example.test", role: "admin", isActive: true },
@@ -105,6 +110,16 @@ const createUserServiceFixture = ({
         departmentId: ids.department,
         teamId: ids.team,
         managerId: ids.manager,
+        isActive: true
+      }]
+    : [];
+  const tasks = includeActiveTask
+    ? [{
+        _id: "700000000000000000000001",
+        title: "Platform release",
+        projectId: "600000000000000000000001",
+        assigneeId: ids.employee,
+        status: "in_progress",
         isActive: true
       }]
     : [];
@@ -209,6 +224,14 @@ const createUserServiceFixture = ({
       return new FakeQuery(projects.filter((project) => matches(project, filter)));
     }
   };
+  const TaskModel = {
+    find(filter) {
+      return new FakeQuery(tasks.filter((task) => matches(task, filter)));
+    },
+    countDocuments(filter) {
+      return new FakeQuery(tasks.filter((task) => matches(task, filter)).length);
+    }
+  };
   return {
     users,
     teams,
@@ -217,7 +240,8 @@ const createUserServiceFixture = ({
     TeamModel,
     DepartmentModel,
     ProjectModel,
-    service: createUserService({ UserModel, TeamModel, DepartmentModel, ProjectModel })
+    TaskModel,
+    service: createUserService({ UserModel, TeamModel, DepartmentModel, ProjectModel, TaskModel })
   };
 };
 
@@ -410,6 +434,37 @@ test("active project references block manager, team, and department invalidation
     DepartmentModel: departmentFixture.DepartmentModel,
     TeamModel: departmentFixture.TeamModel,
     ProjectModel: departmentFixture.ProjectModel
+  });
+
+  test("outstanding task assignments block employee deactivation and team removal", async () => {
+    const userFixture = createUserServiceFixture({ includeActiveTask: true });
+    userFixture.teams[0].memberIds = [];
+    await assert.rejects(
+      userFixture.service.setStatus({ _id: ids.admin, role: "admin" }, ids.employee, false),
+      (error) => error.status === 409 && /active task assignment/.test(error.message)
+    );
+
+    const teamFixture = createUserServiceFixture({ includeActiveTask: true });
+    const projectModel = {
+      find(filter) {
+        return new FakeQuery([{
+          _id: "600000000000000000000001",
+          teamId: ids.team,
+          isActive: true
+        }].filter((project) => matches(project, filter)));
+      }
+    };
+    const teamService = createTeamService({
+      TeamModel: teamFixture.TeamModel,
+      DepartmentModel: teamFixture.DepartmentModel,
+      UserModel: teamFixture.UserModel,
+      ProjectModel: projectModel,
+      TaskModel: teamFixture.TaskModel
+    });
+    await assert.rejects(
+      teamService.removeMember(ids.team, ids.employee),
+      (error) => error.status === 409 && error.code === "ACTIVE_TASK_ASSIGNMENTS_EXIST"
+    );
   });
   await assert.rejects(
     departmentService.archive(ids.department),

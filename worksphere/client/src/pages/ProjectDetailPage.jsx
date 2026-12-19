@@ -274,7 +274,14 @@ const ProjectDetailPage = () => {
         <div className="section-heading">
           <div><p className="eyebrow">WORK BREAKDOWN</p><h2>Project tasks</h2></div>
         </div>
-        <p className="detail-muted">Task assignments and progress will appear here when task management is available.</p>
+        {project.taskSummary ? (
+          <div className="project-task-summary">
+            <div><strong>{project.taskSummary.count}</strong><span>Eligible tasks</span></div>
+            <div><strong>{project.taskSummary.completed}</strong><span>Completed</span></div>
+            <div><strong>{project.taskSummary.completionPercent}%</strong><span>Completion</span></div>
+            <Link className="secondary-button button-link" to="/tasks">Open task board</Link>
+          </div>
+        ) : <p className="detail-muted">Task summary is unavailable.</p>}
       </section>
     </div>
   );

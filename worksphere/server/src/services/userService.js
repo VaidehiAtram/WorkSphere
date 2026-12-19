@@ -8,7 +8,7 @@ const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const asLeanQuery = (query) => query.select(safeUserFields).lean();
 
-const createUserService = ({ UserModel, TeamModel, DepartmentModel, ProjectModel }) => {
+const createUserService = ({ UserModel, TeamModel, DepartmentModel, ProjectModel, TaskModel }) => {
   const loadTeamScope = async (user) => {
     const id = userId(user);
     return TeamModel.find({
@@ -149,6 +149,27 @@ const createUserService = ({ UserModel, TeamModel, DepartmentModel, ProjectModel
           idString(changes.departmentId) !== idString(project.departmentId)
         ) {
           reasons.push(`project manager department for project "${project.name}"`);
+        }
+      }
+      if (TaskModel) {
+        const activeTasks = await TaskModel.find({
+          assigneeId: id,
+          isActive: true,
+          status: { $nin: ["done", "cancelled"] }
+        })
+          .select("title")
+          .session(session)
+          .lean();
+        for (const task of activeTasks) {
+          if (changes.isActive === false) {
+            reasons.push(`active task assignment for task "${task.title}"`);
+          }
+          if (changes.role && changes.role !== "employee") {
+            reasons.push(`task assignee role for task "${task.title}"`);
+          }
+          if (Object.hasOwn(changes, "departmentId")) {
+            reasons.push(`task assignee department for task "${task.title}"`);
+          }
         }
       }
     }
