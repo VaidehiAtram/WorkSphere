@@ -8,6 +8,8 @@ import DashboardPage from "./pages/DashboardPage.jsx";
 import DepartmentPage from "./pages/DepartmentPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import MyProfilePage from "./pages/MyProfilePage.jsx";
+import ProjectDetailPage from "./pages/ProjectDetailPage.jsx";
+import ProjectDirectoryPage from "./pages/ProjectDirectoryPage.jsx";
 import TeamDetailPage from "./pages/TeamDetailPage.jsx";
 import TeamDirectoryPage from "./pages/TeamDirectoryPage.jsx";
 import UserDetailPage from "./pages/UserDetailPage.jsx";
@@ -41,6 +43,8 @@ const App = () => (
         <Route path="/departments/:id" element={<DepartmentPage />} />
         <Route path="/teams" element={<TeamDirectoryPage />} />
         <Route path="/teams/:id" element={<TeamDetailPage />} />
+        <Route path="/projects" element={<ProjectDirectoryPage />} />
+        <Route path="/projects/:id" element={<ProjectDetailPage />} />
         <Route path="/profile" element={<MyProfilePage />} />
       </Route>
     </Route>

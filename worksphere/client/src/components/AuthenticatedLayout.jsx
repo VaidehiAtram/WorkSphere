@@ -19,6 +19,7 @@ const AuthenticatedLayout = () => {
     { to: "/users", label: "People", icon: "♙" },
     { to: "/departments", label: "Departments", icon: "▤" },
     { to: "/teams", label: "Teams", icon: "◉" },
+    { to: "/projects", label: "Projects", icon: "▣" },
     { to: "/profile", label: "My profile", icon: "○" }
   ];
 

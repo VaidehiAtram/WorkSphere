@@ -14,7 +14,7 @@ const toSafeDepartment = (department) => ({
   updatedAt: department.updatedAt
 });
 
-const createDepartmentService = ({ DepartmentModel, TeamModel }) => {
+const createDepartmentService = ({ DepartmentModel, TeamModel, ProjectModel }) => {
   const scopedDepartmentIds = async (user) => {
     const userId = idString(user._id ?? user.id);
     const teams = await TeamModel.find({
@@ -34,6 +34,23 @@ const createDepartmentService = ({ DepartmentModel, TeamModel }) => {
       }
 
       if (changes.isActive === false) {
+        if (ProjectModel) {
+          const activeProjects = await ProjectModel.find({
+            departmentId: id,
+            isActive: true
+          })
+            .select("name")
+            .session(session)
+            .lean();
+          if (activeProjects.length) {
+            throw new AppError(
+              409,
+              "Archive or move active projects before archiving this department",
+              "ACTIVE_PROJECTS_EXIST",
+              { projects: activeProjects.map((project) => project.name) }
+            );
+          }
+        }
         const activeTeams = await TeamModel.find({
           departmentId: id,
           isActive: true
