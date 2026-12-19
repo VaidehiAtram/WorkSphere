@@ -19,6 +19,36 @@ const jsonResponse = (status, data) =>
     json: async () => data
   });
 
+const dashboardResponse = (role) => jsonResponse(200, {
+  success: true,
+  data: {
+    dashboard: {
+      role,
+      metrics: {
+        activeUsers: 1,
+        activeDepartments: 1,
+        activeTeams: 1,
+        activeProjects: 0,
+        activeTasks: 0,
+        pendingTasks: 0,
+        inProgressTasks: 0,
+        inReviewTasks: 0,
+        completedTasks: 0,
+        completionPercent: 0,
+        overdueTasks: 0
+      },
+      taskStatusBreakdown: {},
+      projectStatusBreakdown: {},
+      projects: [],
+      workload: [],
+      reviewTasks: [],
+      overdue: [],
+      upcomingDeadlines: [],
+      myTasks: []
+    }
+  }
+});
+
 const renderApp = (path = "/login") =>
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -81,6 +111,7 @@ describe("WorkSphere authentication UI", () => {
           data: { user: userByRole("manager") }
         });
       }
+      if (String(url).endsWith("/dashboard")) return dashboardResponse("manager");
 
       throw new Error(`Unexpected request: ${url} ${options.method}`);
     });
@@ -112,10 +143,7 @@ describe("WorkSphere authentication UI", () => {
             data: { user: userByRole("employee") }
           });
         }
-        return jsonResponse(200, {
-          success: true,
-          data: { teams: [], pagination: { total: 0 } }
-        });
+        return dashboardResponse("employee");
       })
     );
     renderApp("/");
@@ -134,10 +162,7 @@ describe("WorkSphere authentication UI", () => {
             data: { user: userByRole("employee") }
           });
         }
-        return jsonResponse(200, {
-          success: true,
-          data: { teams: [], pagination: { total: 0 } }
-        });
+        return dashboardResponse("employee");
       })
     );
     renderApp("/admin/users/new");
@@ -156,10 +181,7 @@ describe("WorkSphere authentication UI", () => {
             data: { user: userByRole("manager") }
           });
         }
-        return jsonResponse(200, {
-          success: true,
-          data: { teams: [], pagination: { total: 0 } }
-        });
+        return dashboardResponse("manager");
       })
     );
     renderApp("/admin/dashboard");

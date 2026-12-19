@@ -17,6 +17,9 @@ const send = (method, body) => ({
 });
 
 export const organizationApi = {
+  dashboard: {
+    get: () => apiRequest("/dashboard")
+  },
   users: {
     list: (filters) => apiRequest(`/users${queryString(filters)}`),
     get: (id) => apiRequest(`/users/${encodeURIComponent(id)}`),
